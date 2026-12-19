@@ -25,7 +25,7 @@ THEME_META = re.compile(r"@(\w+)\s+([^\n*]+)")
 
 def list_themes(dirs: list[Path]) -> list[dict]:
     themes: dict[str, dict] = {}
-    for d in dirs:
+    for i, d in enumerate(dirs):
         for f in sorted(d.glob("*.css")):
             head = f.read_text(encoding="utf-8", errors="replace")[:600]
             meta = {k: v.strip() for k, v in THEME_META.findall(head)}
@@ -34,6 +34,7 @@ def list_themes(dirs: list[Path]) -> list[dict]:
                 "name": meta.get("name", f.stem.title()),
                 "author": meta.get("author", ""),
                 "swatch": meta.get("swatch", "").split(),
+                "mine": i == len(dirs) - 1,  # in your own themes folder (yours to edit or delete)
             }
     return list(themes.values())
 
@@ -899,6 +900,8 @@ class Handler(BaseHTTPRequestHandler):
             "ok": True,
             "version": VERSION,
             "config": c.config.public(),
+            "defaults": {k: v for k, v in __import__("config").DEFAULTS.items()
+                         if k not in ("api_key", "remote_devices", "lists", "favorites", "hidden", "profile_style")},
             "platform": sys.platform,
             "themes": list_themes(c.theme_dirs),
             "user": c.steam.user(),
@@ -1054,15 +1057,51 @@ class Handler(BaseHTTPRequestHandler):
         return self._json({"ok": True})
 
     def _save_theme(self, body: dict):
+        """Save a theme from the theme maker, or import / export / delete one of yours."""
+        op = body.get("op", "save")
+        mine = self.ctx.data_dir / "themes"
+        if op == "delete":
+            slug = re.sub(r"[^a-z0-9-]", "", str(body.get("id", "")))
+            p = mine / f"{slug}.css"
+            if not slug or not p.is_file():
+                return self._json({"ok": False, "error": "Only themes you made or imported can be deleted"})
+            p.unlink()
+            return self._json({"ok": True, "themes": list_themes(self.ctx.theme_dirs)})
+        if op == "read":
+            slug = re.sub(r"[^a-z0-9-]", "", str(body.get("id", "")))
+            for d in reversed(self.ctx.theme_dirs):
+                p = d / f"{slug}.css"
+                if slug and p.is_file():
+                    return self._json({"ok": True, "css": p.read_text(encoding="utf-8", errors="replace")})
+            return self._json({"ok": False, "error": "Theme not found"})
+        if op == "export":
+            slug = re.sub(r"[^a-z0-9-]", "", str(body.get("id", "")))
+            dest = Path(str(body.get("path", "")))
+            src = next((d / f"{slug}.css" for d in reversed(self.ctx.theme_dirs) if (d / f"{slug}.css").is_file()), None)
+            if not src or not dest.name:
+                return self._json({"ok": False, "error": "Nothing to export"})
+            if dest.suffix.lower() != ".css":
+                dest = dest.with_suffix(".css")
+            dest.write_bytes(src.read_bytes())
+            return self._json({"ok": True, "path": str(dest)})
+        if op == "import":
+            src = Path(str(body.get("path", "")))
+            if src.suffix.lower() != ".css" or not src.is_file() or src.stat().st_size > 4_000_000:
+                return self._json({"ok": False, "error": "Pick a Cinder theme (.css file, under 4 MB)"})
+            css = src.read_text(encoding="utf-8", errors="replace")
+            meta = {k: v.strip() for k, v in THEME_META.findall(css[:600])}
+            body = {"name": meta.get("name") or src.stem, "css": css}
         name = str(body.get("name", "")).strip()[:40]
         css = str(body.get("css", ""))
         slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
-        if not slug or not css or len(css) > 100_000:
+        if not slug or not css or len(css) > 4_000_000:  # room for a background picture
             return self._json({"ok": False, "error": "Give your theme a name"}, 400)
-        if "</" in css or "@import" in css.lower():
+        low = css.lower()
+        if "</" in css or "@import" in low or "javascript:" in low or "expression(" in low or re.search(r"url\(\s*(?!['\"]?data:image/)", low):
             return self._json({"ok": False, "error": "Theme contains unsupported content"}, 400)
-        path = self.ctx.data_dir / "themes" / f"{slug}.css"
-        path.write_text(css, encoding="utf-8")
+        if any(slug == f.stem for d in self.ctx.theme_dirs[:-1] for f in d.glob("*.css")):
+            slug += "-mine"  # never shadow a built-in theme
+        (mine / f"{slug}.css").write_text(css, encoding="utf-8")
         return self._json({"ok": True, "id": slug, "themes": list_themes(self.ctx.theme_dirs)})
 
     # -- downloads -------------------------------------------------------------

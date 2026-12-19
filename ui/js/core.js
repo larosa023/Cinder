@@ -157,6 +157,7 @@ C.failed = (msg, retry = true) => `<div class="state err"><strong>${C.esc(msg)}<
 // ---------- router ----------
 // Routes look like #/store, #/store/app/570, #/store/search/elden%20ring, #/profile/7656...
 C.TABS = [
+  { id: "home", label: "Home", icon: '<svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg>' },
   { id: "library", label: "Library", icon: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></svg>' },
   { id: "store", label: "Store", icon: '<svg viewBox="0 0 24 24"><path d="M4 9h16l-1.2 10a1 1 0 0 1-1 .9H6.2a1 1 0 0 1-1-.9L4 9Z"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2"/></svg>' },
   { id: "wishlist", label: "Wishlist", icon: C.ICON.heart },

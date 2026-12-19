@@ -16,7 +16,7 @@ DEFAULTS = {
     "check_updates": True,
     "store_region": "US",
     "api_key": "",
-    "start_tab": "library",
+    "start_tab": "home",
     "style": {},
     "show_steam_updates": False,
     "hide_steam_on_launch": True,
@@ -44,6 +44,8 @@ DEFAULTS = {
     "steam_bridge": True,
     "steam_on_demand": False,  # only run Steam while a game, download or Steam window needs it
     "steam_idle_minutes": 5,
+    "start_in_tray": True,  # when Windows starts Cinder, keep it in the tray instead of opening the window
+    "couch_on_controller": False,  # pick up a controller and couch mode opens
     "seen_version": "",  # newest What's new entry you've opened  # update games / pause downloads through Steam's own interface
 }
 EDITABLE = {"theme", "sort", "card_size", "freeze_updates", "autostart_steam", "frameless", "steam_path", "check_updates",
@@ -53,7 +55,8 @@ EDITABLE = {"theme", "sort", "card_size", "freeze_updates", "autostart_steam", "
             "lists", "profile_style", "steam_bridge",
             "steam_on_demand", "steam_idle_minutes", "seen_version", "session_recap", "couch_theme",
             "backup_before_updates", "backup_workshop", "couch_sounds",
-            "couch_trailers", "controller_nav", "remote_enabled", "remote_port", "remote_devices", "sync_folder"}
+            "couch_trailers", "controller_nav", "remote_enabled", "remote_port", "remote_devices", "sync_folder",
+            "start_in_tray", "couch_on_controller"}
 
 
 def data_dir() -> Path:

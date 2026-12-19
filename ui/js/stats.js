@@ -12,6 +12,67 @@ const hm = (m) => {
   return h >= 100 ? `${h.toLocaleString()}h` : `${h}h ${m % 60 ? `${m % 60}m` : ""}`.trim();
 };
 const DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+// ---------- play calendar: a year of days, darker the more you played ----------
+function calendar(d) {
+  const cal = d.calendar || {};
+  const today = new Date(); today.setHours(12, 0, 0, 0);
+  // Start on the Monday 52 weeks back, end today.
+  const start = new Date(today);
+  start.setDate(start.getDate() - 7 * 52 - ((today.getDay() + 6) % 7));
+  const vals = Object.values(cal).map((v) => v[0]).sort((a, b) => a - b);
+  // Levels from your own spread of days, so light and heavy players both get a useful range.
+  const q = (p) => vals.length ? vals[Math.min(vals.length - 1, Math.floor(p * vals.length))] : 1;
+  const cut = [q(0.25), q(0.5), q(0.75)];
+  const level = (m) => (!m ? 0 : m <= cut[0] ? 1 : m <= cut[1] ? 2 : m <= cut[2] ? 3 : 4);
+  let cols = "", months = "", total = 0, days = 0, lastMonth = -1, col = 0;
+  for (const day = new Date(start); day <= today; col++) {
+    let cells = "";
+    for (let r = 0; r < 7; r++, day.setDate(day.getDate() + 1)) {
+      if (day > today) { cells += '<i class="cal-pad"></i>'; continue; }
+      const k = ymd(day);
+      const v = cal[k];
+      const m = v ? v[0] : 0;
+      if (m) { total += m; days++; }
+      if (r === 0 && day.getMonth() !== lastMonth) {
+        lastMonth = day.getMonth();
+        months += `<span style="grid-column:${col + 1}">${day.toLocaleDateString([], { month: "short" })}</span>`;
+      }
+      cells += `<i class="l${level(m)}${k === ymd(today) ? " today" : ""}" data-day="${k}"></i>`;
+    }
+    cols += `<div class="cal-col">${cells}</div>`;
+  }
+  return `<section class="psection cal-sec"><div class="cal-head"><h2>Play calendar</h2>
+      <small>${days ? `${hm(total)} over ${days} day${days === 1 ? "" : "s"} in the past year` : "Your days fill in as you play"}</small></div>
+    <div class="cal-wrap">
+      <div class="cal-dow"><span></span><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span></div>
+      <div class="cal-main"><div class="cal-months" style="grid-template-columns:repeat(${col}, 1fr)">${months}</div>
+        <div class="cal-grid">${cols}</div></div>
+    </div>
+    <div class="cal-foot"><span class="cal-key">Less <i class="l0"></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i> More</span>
+      <span class="cal-tip" id="cal-tip">Point at a day to see what you played. Click to keep it.</span></div>
+    <div class="cal-day" id="cal-day" hidden></div>
+  </section>`;
+}
+function dayText(k) {
+  const v = (T.data.calendar || {})[k];
+  const when = new Date(k + "T12:00").toLocaleDateString([], { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  if (!v) return { when, line: "No play", games: [] };
+  const names = T.data.names || {};
+  return { when, line: hm(v[0]), games: v[1].map(([a, m]) => ({ appid: a, name: names[a] || `App ${a}`, m })) };
+}
+function showDay(k) {
+  const box = $("#cal-day");
+  if (!box) return;
+  const t = dayText(k);
+  box.hidden = false;
+  box.innerHTML = `<div class="cal-day-h"><b>${esc(t.when)}</b><span>${esc(t.line)}</span></div>
+    ${t.games.length ? `<div class="st-sess">${t.games.map((g) => `<button class="st-srow" data-app="${g.appid}"><span>${esc(C.gname(g.name))}</span><small></small><b>${hm(g.m)}</b></button>`).join("")}</div>` : ""}`;
+  el().querySelectorAll(".cal-grid i.sel").forEach((x) => x.classList.remove("sel"));
+  const cell = el().querySelector(`.cal-grid i[data-day="${k}"]`);
+  if (cell) cell.classList.add("sel");
+}
 
 async function load() {
   if (!T.data) el().innerHTML = C.loading("Adding up your play time…");
@@ -70,6 +131,7 @@ function render() {
       <div class="pstat"><span>All time</span><b>${hm(d.total)}</b><small>across ${d.played_count} games</small></div>
       <div class="pstat"><span>Streak</span><b>${d.streak} day${d.streak === 1 ? "" : "s"}</b><small>best ${d.best_streak}</small></div>
     </div>
+    ${calendar(d)}
     <section class="psection"><h2>Last 30 days</h2>
       ${fresh ? '<div class="st-empty">Play something and your days fill in here.</div>'
         : bars(d.days.map((x) => x.minutes), dayLabels, dayTips, { label: "Minutes played per day, last 30 days", hot: (i) => d.days[i].date === today })}
@@ -119,6 +181,15 @@ function bind() {
     tip.style.left = `${Math.min(r.width - 10, Math.max(10, e.clientX - r.left))}px`;
   });
   el().addEventListener("mouseleave", () => el().querySelectorAll(".chart-tip").forEach((t) => (t.hidden = true)));
+  // Play calendar: point at a day for a summary, click to list its games.
+  el().addEventListener("mouseover", (e) => {
+    const c = e.target.closest(".cal-grid i[data-day]");
+    const tip = $("#cal-tip");
+    if (!c || !tip) return;
+    const t = dayText(c.dataset.day);
+    tip.textContent = `${t.when}: ${t.line}${t.games.length ? ` · ${t.games.slice(0, 3).map((g) => C.gname(g.name)).join(", ")}${t.games.length > 3 ? "…" : ""}` : ""}`;
+  });
+  el().addEventListener("click", (e) => { const c = e.target.closest(".cal-grid i[data-day]"); if (c) showDay(c.dataset.day); });
 }
 
 C.views.stats = {

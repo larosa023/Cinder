@@ -8,6 +8,8 @@ const DEFAULTS = {
   font: "segoe", bg: "solid", sideCollapsed: false, glow: true, blur: true, motion: true, recent: true, labels: true,
   // Game cards
   libView: "",
+  // Size of the whole app (%), and the moving background behind it
+  scale: 100, fx: "off", fxStrength: 60,
   speedFmt: "MB",
   cardSub: "playtime", playFmt: "hours", dateFmt: "relative", achBadge: "lists", nameLines: "1", cleanNames: false,
 };
@@ -63,8 +65,31 @@ function apply() {
   css += "}";
   if (s.accent) css += `:root{--accent:${s.accent};--accent-text:${contrastText(s.accent)};}`;
   $("#style-vars").textContent = css;
+  applyScale();
   refreshArt();
+  if (C.bgfx) C.bgfx.apply(s);
   syncControls();
+}
+
+// Size: WebView2's own zoom in the app (everything scales, like Ctrl+wheel in a browser);
+// CSS zoom when Cinder runs in a normal browser.
+let zoomNow = 1;
+function applyScale() {
+  const z = Math.max(0.8, Math.min(1.5, (+style.scale || 100) / 100));
+  if (z === zoomNow) return;
+  zoomNow = z;
+  const api = window.pywebview && window.pywebview.api;
+  const css = () => { document.documentElement.style.zoom = z === 1 ? "" : String(z); };
+  if (api && typeof api.set_zoom === "function") api.set_zoom(z).then((ok) => { if (!ok) css(); else document.documentElement.style.zoom = ""; }).catch(css);
+  else css();
+}
+// pywebview's bridge can show up after the first apply: zoom again once it's there.
+window.addEventListener("pywebviewready", () => { const z = zoomNow; zoomNow = 0; style.scale = Math.round(z * 100); applyScale(); });
+
+function nudgeScale(d) {
+  const v = d === 0 ? 100 : Math.max(80, Math.min(150, (+style.scale || 100) + d));
+  set("scale", v);
+  C.toast(`Size ${v}%`);
 }
 
 function refreshArt() {
@@ -83,6 +108,11 @@ function syncControls() {
   ex("#fmt-speed-ex", `Example: ${C.fmtSpeed(12.5 * 1048576)}`);
   ex("#fmt-date-ex", `Example: ${C.fmtAgo(Date.now() / 1000 - 2 * 86400)}`);
   $$("#st-accent [data-accent]").forEach((btn) => btn.classList.toggle("on", btn.dataset.accent === (style.accent || "")));
+  const sc = $("#set-scale");
+  if (sc) { sc.value = style.scale || 100; $("#set-scale-v").textContent = `${style.scale || 100}%`; }
+  const fs = $("#set-fx-strength");
+  if (fs) { fs.value = style.fxStrength; $("#row-fx-strength").classList.toggle("disabled", style.fx === "off"); }
+  $$("#fx-picks [data-fx]").forEach((b) => b.classList.toggle("on", b.dataset.fx === style.fx));
   const custom = $("#st-accent-custom");
   if (custom && style.accent && !ACCENTS.includes(style.accent)) custom.value = style.accent;
 }
@@ -99,27 +129,6 @@ function set(key, value) {
   }
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => C.saveConfig({ style }), 400);
-}
-
-function themeCSS(name) {
-  const cs = getComputedStyle(document.documentElement);
-  const vals = THEME_VARS.map((v) => [v, cs.getPropertyValue(v).trim()]).filter(([, x]) => x);
-  const get = (v) => (vals.find(([k]) => k === v) || [])[1] || "";
-  const sw = [get("--bg"), get("--surface"), get("--accent")].filter(Boolean).join(" ");
-  const [r, cr, pr] = RADIUS[style.radius] || RADIUS.soft;
-  return `/*
-  @name   ${name.replace(/\*\//g, "")}
-  @author ${(C.S.user && C.S.user.name || "me").replace(/\*\//g, "")}
-  @swatch ${sw}
-*/
-:root {
-${vals.map(([k, v]) => `  ${k}: ${v};`).join("\n")}
-  --radius: ${r}px;
-  --card-radius: ${cr}px;
-  --panel-radius: ${pr}px;
-  --font: ${FONTS[style.font] || FONTS.segoe};
-}
-`;
 }
 
 function toggleSidebar() {
@@ -143,32 +152,32 @@ function bind() {
   }));
   $$("[data-style-bool]").forEach((cb) => cb.addEventListener("change", () => set(cb.dataset.styleBool, cb.checked)));
   $$("[data-style-select]").forEach((sel) => sel.addEventListener("change", () => set(sel.dataset.styleSelect, sel.value)));
-  $("#style-reset").addEventListener("click", () => {
-    style = { ...DEFAULTS };
-    apply();
-    C.library.render();
-    C.saveConfig({ style });
-    C.toast("Style reset to the theme's defaults");
-  });
-  $("#theme-save").addEventListener("click", async () => {
-    const name = $("#theme-name").value.trim();
-    if (!name) { $("#theme-name").focus(); return C.toast("Give your theme a name first", true); }
-    try {
-      const r = await C.api("/api/theme", { name, css: themeCSS(name) });
-      C.S.themes = r.themes;
-      style.accent = "";  // the accent now lives in the theme itself
-      C.settings.renderThemes();
-      C.settings.setTheme(r.id);
-      apply();
-      C.saveConfig({ style });
-      $("#theme-name").value = "";
-      C.toast(`Saved “${name}” to your themes`);
-    } catch (e) { C.toast(e.message, true); }
+  const sc = $("#set-scale");
+  sc.addEventListener("input", () => { $("#set-scale-v").textContent = `${sc.value}%`; });
+  sc.addEventListener("change", () => set("scale", +sc.value));
+  $("#set-scale-0").addEventListener("click", () => set("scale", 100));
+  const fs = $("#set-fx-strength");
+  fs.addEventListener("input", () => { style.fxStrength = +fs.value; C.bgfx && C.bgfx.apply(style); });
+  fs.addEventListener("change", () => set("fxStrength", +fs.value));
+  document.addEventListener("keydown", (e) => {
+    if (!e.ctrlKey || e.altKey) return;
+    if (e.key === "=" || e.key === "+") { e.preventDefault(); nudgeScale(10); }
+    else if (e.key === "-" || e.key === "_") { e.preventDefault(); nudgeScale(-10); }
+    else if (e.key === "0" && !e.target.matches?.("input, textarea")) { e.preventDefault(); nudgeScale(0); }
   });
 }
 
+/** Put a group of style keys back to their defaults (Settings → Reset this section). */
+function reset(keys) {
+  for (const k of keys) style[k] = DEFAULTS[k];
+  apply();
+  C.library.render();
+  clearTimeout(saveTimer);
+  C.saveConfig({ style });
+}
+
 C.style = {
-  get: () => style,
+  get: () => style, DEFAULTS, reset, FONTS, RADIUS, contrastText,
   load(saved) { style = { ...DEFAULTS, ...(saved || {}) }; apply(); },
   apply, refreshArt, toggleSidebar, set, init: bind,
 };

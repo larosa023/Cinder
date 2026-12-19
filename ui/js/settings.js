@@ -37,12 +37,16 @@ function setTheme(id) {
   S.config.theme = id;
   $("#theme-css").href = `/themes/${encodeURIComponent(id)}.css?v=${Date.now()}`;
   $$(".theme").forEach((b) => b.classList.toggle("on", b.dataset.theme === id));
+  const cur = S.themes.find((t) => t.id === id);
+  if ($("#tm-edit")) $("#tm-edit").hidden = !(cur && cur.mine);
   C.saveConfig({ theme: id });
 }
 
 function renderThemes() {
+  const cur = S.themes.find((t) => t.id === S.config.theme);
+  if ($("#tm-edit")) $("#tm-edit").hidden = !(cur && cur.mine);
   $("#themes").innerHTML = S.themes.map((t) => `
-    <button class="theme" data-theme="${esc(t.id)}" title="${esc(t.author ? "by " + t.author : t.name)}">
+    <button class="theme${t.mine ? " mine" : ""}" data-theme="${esc(t.id)}" title="${esc(t.author ? "by " + t.author : t.name)}${t.mine ? " · yours" : ""}">
       <div class="swatch">${(t.swatch.length ? t.swatch : ["#333", "#666"]).map((c) =>
         `<i style="background:${esc(c)}"></i>`).join("")}</div>
       <span>${esc(t.name)}</span>
@@ -165,15 +169,105 @@ async function setStatus(status) {
   }
 }
 
+let curPane = "appearance";
 function showPane(name) {
+  curPane = name;
+  if ($("#set-search").value) { $("#set-search").value = ""; clearSearch(); }
   $$("#set-nav [data-pane]").forEach((b) => b.classList.toggle("on", b.dataset.pane === name));
   $$(".pane").forEach((p) => (p.hidden = p.dataset.pane !== name));
+  $("#set-body").scrollTop = 0;
   if (name === "remote" && C.remoteCfg) C.remoteCfg.show();
 }
 
-C.openSettings = (pane) => {
+// ---------- find a setting ----------
+function clearSearch() {
+  $("#settings").classList.remove("searching");
+  $$("#set-body .row, #set-body h3, #set-body .pane-head, #set-body .themes, #set-body .theme-btns, #set-body .note, #set-body .rm-box, #set-body dl.keys > div, #set-body .link")
+    .forEach((el) => el.classList.remove("s-miss"));
+  $("#set-none").hidden = true;
+  $$(".pane").forEach((p) => (p.hidden = p.dataset.pane !== curPane));
+  $$("#set-nav [data-pane]").forEach((b) => b.classList.toggle("on", b.dataset.pane === curPane));
+}
+function search(q) {
+  q = q.trim().toLowerCase();
+  if (!q) return clearSearch();
+  $("#settings").classList.add("searching");
+  $$("#set-nav [data-pane]").forEach((b) => b.classList.remove("on"));
+  const words = q.split(/\s+/);
+  const hit = (txt) => words.every((w) => txt.includes(w));
+  let any = false;
+  for (const pane of $$(".pane")) {
+    const label = ($(`#set-nav [data-pane="${pane.dataset.pane}"]`) || {}).textContent || "";
+    let n = 0;
+    // Rows, shortcut lines, and the theme picker (as one block) are what can match.
+    for (const row of pane.querySelectorAll(".row, dl.keys > div")) {
+      const ok = hit(`${row.textContent} ${row.dataset.k || ""} ${label}`.toLowerCase());
+      row.classList.toggle("s-miss", !ok);
+      if (ok) n++;
+    }
+    const th = pane.querySelector(".themes");
+    if (th) {
+      const ok = hit(`theme themes colors colours look ${th.textContent} make import maker`.toLowerCase());
+      [th, pane.querySelector(".theme-btns")].forEach((x) => x && x.classList.toggle("s-miss", !ok));
+      if (ok) n++;
+    }
+    pane.querySelectorAll(".note, .rm-box, :scope > .link").forEach((x) => x.classList.toggle("s-miss", true));
+    // A heading stays if something under it (before the next heading) matched.
+    let head = null, seen = 0;
+    const flush = () => { if (head) head.classList.toggle("s-miss", !seen); };
+    for (const el of pane.children) {
+      if (el.matches("h3, .pane-head")) { flush(); head = el; seen = 0; }
+      else if (!el.classList.contains("s-miss") && (el.matches(".row, .themes, dl.keys") && (!el.matches("dl.keys") || el.querySelector("div:not(.s-miss)")))) seen++;
+    }
+    flush();
+    pane.hidden = !n;
+    any = any || !!n;
+  }
+  $("#set-none").hidden = any;
+  $("#set-body").scrollTop = 0;
+}
+
+// ---------- reset a section ----------
+const RESET = {
+  appearance: { style: ["accent", "nav", "radius", "density", "font", "scale", "bg", "fx", "fxStrength", "glow", "blur", "motion"], config: ["theme"] },
+  library: { style: ["covers", "libView", "recent", "labels", "cardSub", "playFmt", "speedFmt", "dateFmt", "achBadge", "nameLines", "cleanNames"], config: ["card_size"] },
+  general: { config: ["start_tab", "start_in_tray", "close_to_tray", "frameless"] },
+  play: { config: ["when_playing", "restore_after_play", "session_recap", "backup_before_updates", "backup_workshop"] },
+  couch: { config: ["controller_nav", "couch_on_controller", "couch_sounds", "couch_trailers"] },
+};
+async function resetPane(name) {
+  const r = RESET[name];
+  const label = ($(`#set-nav [data-pane="${name}"]`) || {}).textContent || name;
+  if (!r || !window.confirm(`Put everything in ${label.trim()} back to how Cinder comes?`)) return;
+  const D = S.defaults || {};
+  if (r.style) C.style.reset(r.style);
+  if (r.config) {
+    const ch = {};
+    for (const k of r.config) if (k in D) ch[k] = D[k];
+    if (ch.theme && ch.theme !== S.config.theme) setTheme(ch.theme);
+    delete ch.theme;
+    if (Object.keys(ch).length) await C.saveConfig(ch);
+  }
+  fill();
+  C.toast(`${label.trim()} is back to the defaults`);
+}
+
+// ---------- open Cinder to ----------
+function renderStartOptions() {
+  const sel = $("#set-start");
+  const lists = (S.config.lists || []);
+  sel.innerHTML = `<optgroup label="Tabs">${C.TABS.map((t) => `<option value="${t.id}">${esc(t.label)}</option>`).join("")}</optgroup>
+    ${lists.length ? `<optgroup label="Your lists">${lists.map((l) => `<option value="list:${esc(l.id)}">${esc(l.name)}</option>`).join("")}</optgroup>` : ""}
+    <optgroup label="Other"><option value="last">Wherever you left off</option></optgroup>`;
+  const v = S.config.start_tab || "library";
+  sel.value = [...sel.options].some((o) => o.value === v) ? v : "library";
+}
+
+C.openSettings = (pane, query) => {
   $("#settings").hidden = false;
+  renderStartOptions();
   if (pane) showPane(pane);
+  if (query) { $("#set-search").value = query; search(query); }
   C.refreshStatus();
   C.updates.poll();
 };
@@ -304,6 +398,17 @@ function bind() {
     const b = e.target.closest("[data-pane]");
     if (b) showPane(b.dataset.pane);
   });
+  $$(".pane").forEach((p) => { p.dataset.label = (($(`#set-nav [data-pane="${p.dataset.pane}"]`) || {}).textContent || "").trim(); });
+  $("#set-search").addEventListener("input", (e) => search(e.target.value));
+  $("#set-search").addEventListener("keydown", (e) => { if (e.key === "Escape" && e.target.value) { e.preventDefault(); e.stopPropagation(); e.target.value = ""; clearSearch(); } });
+  $("#set-body").addEventListener("click", (e) => { const b = e.target.closest("[data-reset]"); if (b) resetPane(b.dataset.reset); });
+  $("#set-starttray").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-v]");
+    if (!b) return;
+    C.saveConfig({ start_in_tray: b.dataset.v === "1" });
+    $$("#set-starttray button").forEach((x) => x.classList.toggle("on", x === b));
+  });
+  $("#set-couchpad").addEventListener("change", (e) => C.saveConfig({ couch_on_controller: e.target.checked }));
   $("#themes").addEventListener("click", (e) => {
     const b = e.target.closest("[data-theme]");
     if (b) setTheme(b.dataset.theme);
@@ -440,11 +545,13 @@ function fill() {
   $("#set-csounds").checked = c.couch_sounds !== false;
   $("#set-trailers").checked = c.couch_trailers !== false;
   $("#set-padnav").checked = c.controller_nav !== false;
+  $("#set-couchpad").checked = !!c.couch_on_controller;
+  $$("#set-starttray button").forEach((b) => b.classList.toggle("on", b.dataset.v === (c.start_in_tray !== false ? "1" : "0")));
   const inst = S.install || {};
   $("#set-startup").checked = !!inst.startup;
   $("#set-startup").disabled = !inst.frozen;
   if (!inst.frozen) $("#startup-note").textContent = "Available in the installed Cinder.";
-  $("#set-start").value = c.start_tab || "library";
+  renderStartOptions();
   $("#sort").value = c.sort;
   $("#theme-css").href = `/themes/${encodeURIComponent(c.theme)}.css`;
   renderThemes();
@@ -455,5 +562,5 @@ function fill() {
 }
 
 C.updates = { poll };
-C.settings = { init: bind, fill, renderThemes, setTheme, renderSteam, renderUser };
+C.settings = { init: bind, fill, renderThemes, setTheme, renderSteam, renderUser, showPane };
 })();

@@ -121,13 +121,13 @@ class WindowApi:
         """A file picker for launch extras and custom art. Returns a path or ''."""
         import webview
         types = {"image": ("Images (*.png;*.jpg;*.jpeg;*.webp;*.gif)",), "exe": ("Programs (*.exe;*.bat;*.cmd;*.lnk)", "All files (*.*)"),
-                 "backup": ("Cinder backup (*.cinderbackup;*.zip)",)}.get(kind, ("All files (*.*)",))
+                 "backup": ("Cinder backup (*.cinderbackup;*.zip)",), "theme": ("Cinder theme (*.css)",)}.get(kind, ("All files (*.*)",))
         r = self._window.create_file_dialog(webview.OPEN_DIALOG, file_types=types)
         return (r[0] if r else "") or ""
 
     def save_file(self, name="Cinder.cinderbackup", kind="backup"):
         import webview
-        types = {"png": ("PNG image (*.png)",)}.get(kind, ("Cinder backup (*.cinderbackup)",))
+        types = {"png": ("PNG image (*.png)",), "theme": ("Cinder theme (*.css)",)}.get(kind, ("Cinder backup (*.cinderbackup)",))
         r = self._window.create_file_dialog(webview.SAVE_DIALOG, save_filename=name, file_types=types)
         if isinstance(r, (list, tuple)):
             r = r[0] if r else ""
@@ -137,6 +137,27 @@ class WindowApi:
         import webview
         r = self._window.create_file_dialog(webview.FOLDER_DIALOG)
         return (r[0] if r else "") or ""
+
+    def set_zoom(self, factor):
+        """Settings → Size: the whole app bigger or smaller, like browser zoom (WebView2's own)."""
+        try:
+            f = max(0.6, min(2.0, float(factor)))
+        except (TypeError, ValueError):
+            return False
+        form = getattr(self._window, "native", None)
+        wv = getattr(getattr(form, "browser", None), "webview", None)
+        if form is None or wv is None:
+            return False
+        try:
+            from System import Func, Type
+
+            def _zoom():
+                wv.ZoomFactor = f
+            form.Invoke(Func[Type](_zoom))
+            return True
+        except Exception as e:  # noqa: BLE001 - fall back to CSS zoom in the page
+            log.warning("set_zoom failed: %r", e)
+            return False
 
     def foreground(self):
         """Couch mode asks this so controller presses only count while you're in Cinder."""
@@ -322,7 +343,7 @@ def main() -> None:
         easy_drag=False,
         background_color="#0b0d12",
         js_api=window_api,
-        hidden=args.tray,
+        hidden=args.tray and bool(cfg["start_in_tray"]),
     )
     window_api._attach(window)
 

@@ -329,6 +329,7 @@ function setGames(games, json) {
   lastJSON = json;
   S.games = games;
   if (C.route.tab === "library") render();
+  if (C.views.home && C.views.home.render) C.views.home.render();
   C.style && C.style.refreshArt();
   C.activity && C.activity.renderBadge();
   if (L.current) { const g = games.find((x) => x.appid === L.current.appid); if (g) { L.current = g; paintUpdate(g); } }

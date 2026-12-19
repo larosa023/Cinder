@@ -102,6 +102,7 @@ class Sessions(_JsonFile):
         # Minutes per local day (sessions split at midnight).
         per_day: dict[str, float] = {}
         per_game_30: dict[int, float] = {}
+        per_day_game: dict[str, dict[int, float]] = {}  # the play calendar: who you played each day
         weekday = [0.0] * 7
         hours = [0.0] * 24
         for a, s, e in sess:
@@ -113,6 +114,8 @@ class Sessions(_JsonFile):
                 mins = (end - t) / 60
                 key = d.strftime("%Y-%m-%d")
                 per_day[key] = per_day.get(key, 0) + mins
+                dg = per_day_game.setdefault(key, {})
+                dg[a] = dg.get(a, 0) + mins
                 weekday[d.weekday()] += mins
                 hours[d.hour] += mins
                 if t >= now - 30 * 86400:
@@ -160,6 +163,10 @@ class Sessions(_JsonFile):
             "recent": [{"appid": a, "name": names.get(a, f"App {a}"), "start": s, "minutes": round((e - s) / 60)}
                        for a, s, e in reversed(sess[-15:])],
             "played_count": len(played), "library_count": len(library),
+            # A year of days for the calendar: {date: [minutes, [[appid, minutes], ...]]}
+            "calendar": {k: [round(per_day[k]), [[a, round(m)] for a, m in sorted(g.items(), key=lambda x: -x[1])[:6]]]
+                         for k, g in per_day_game.items() if k >= day_key(372) and per_day[k] >= 1},
+            "names": {a: names.get(a, f"App {a}") for k, g in per_day_game.items() if k >= day_key(372) for a in g},
         }
 
 

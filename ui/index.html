@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="/ui/views.css">
 <link rel="stylesheet" href="/ui/couch.css">
 <link rel="stylesheet" href="/ui/showcase.css">
+<link rel="stylesheet" href="/ui/extra.css">
 <link rel="stylesheet" id="theme-css" href="/themes/midnight.css">
 <style id="style-vars"></style>
 <script>window.CINDER_TOKEN = "{{TOKEN}}";</script>
@@ -30,6 +31,7 @@
     <i></i><span id="np-name"></span><b id="np-time"></b>
   </button>
   <div class="tb-actions">
+    <button class="icon-btn" id="btn-qk" title="Quick search: games, places, settings (Ctrl+K)"><svg viewBox="0 0 24 24"><path d="M9 6H6a3 3 0 1 0 3 3V6Zm0 0v12m0-12h6m-6 12H6a3 3 0 1 1 3-3v3Zm0 0h6m0 0v-12m0 12h3a3 3 0 1 0-3-3v3Zm0-12h3a3 3 0 1 1-3 3V6Z"/></svg></button>
     <button class="icon-btn" id="btn-couch" title="Couch mode: controller-friendly full screen (F11)"><svg viewBox="0 0 24 24"><path d="M7.5 8h9a4.5 4.5 0 0 1 4.4 5.4l-.7 3.6a2.4 2.4 0 0 1-4.2 1L14 16h-4l-2 2a2.4 2.4 0 0 1-4.2-1l-.7-3.6A4.5 4.5 0 0 1 7.5 8Z"/><path d="M8 11v3M6.5 12.5h3M15.5 12h.01M17.5 13.5h.01"/></svg></button>
     <button class="icon-btn" id="btn-news" title="What's new in Cinder"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/></svg><span class="news-dot" id="news-dot" hidden></span></button>
     <button class="icon-btn" id="btn-downloads" title="Downloads"><svg viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg><span class="count-badge" id="dl-badge" hidden></span></button>
@@ -110,6 +112,7 @@
     </section>
   </section>
 
+  <section class="view" id="view-home" hidden></section>
   <section class="view" id="view-store" hidden></section>
   <section class="view" id="view-wishlist" hidden></section>
   <section class="view" id="view-friends" hidden></section>
@@ -254,128 +257,159 @@
   <div class="panel settings">
     <nav class="set-nav" id="set-nav">
       <h2>Settings</h2>
-      <button data-pane="appearance" class="on">Appearance</button>
-      <button data-pane="general">General</button>
-      <button data-pane="steam">Steam</button>
-      <button data-pane="account">Account</button>
-      <button data-pane="remote">Remote &amp; backup</button>
-      <button data-pane="updates">Updates</button>
+      <label class="set-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="set-search" type="search" placeholder="Find a setting" autocomplete="off" spellcheck="false"></label>
+      <button data-pane="appearance" class="on"><svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.3A4.7 4.7 0 0 0 22 10.7C22 5.9 17.5 2 12 2Z"/></svg>Look</button>
+      <button data-pane="library"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></svg>Library &amp; cards</button>
+      <button data-pane="general"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>Startup &amp; window</button>
+      <button data-pane="play"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>While you play</button>
+      <button data-pane="couch"><svg viewBox="0 0 24 24"><path d="M7.5 8h9a4.5 4.5 0 0 1 4.4 5.4l-.7 3.6a2.4 2.4 0 0 1-4.2 1L14 16h-4l-2 2a2.4 2.4 0 0 1-4.2-1l-.7-3.6A4.5 4.5 0 0 1 7.5 8Z"/></svg>Couch &amp; controller</button>
+      <button data-pane="steam"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="15" cy="10" r="2.5"/><path d="m3.5 14 5 2a2.5 2.5 0 0 0 4.5-2l2-1.5"/></svg>Steam</button>
+      <button data-pane="account"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Account &amp; alerts</button>
+      <button data-pane="remote"><svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>Remote &amp; backup</button>
+      <button data-pane="updates"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>Updates</button>
+      <button data-pane="keys"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg>Shortcuts</button>
       <p class="about">Cinder <span id="version"></span><br>Not affiliated with Valve</p>
     </nav>
-    <div class="set-body">
+    <div class="set-body" id="set-body">
       <button class="icon-btn set-close" data-close title="Close (Esc)"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <p class="set-none" id="set-none" hidden>No settings match that.</p>
 
-      <!-- Appearance -->
+      <!-- Look -->
       <div class="pane" data-pane="appearance">
-        <h3>Theme</h3>
+        <div class="pane-head"><h3>Theme</h3><button class="link" data-reset="appearance">Reset this section</button></div>
         <div class="themes" id="themes"></div>
-        <button class="link" id="open-themes">Open my themes folder</button>
-
-        <h3>Quick style</h3>
-        <div class="row"><div><strong>Accent color</strong><small>Overrides the theme's accent.</small></div>
+        <div class="theme-btns">
+          <button class="btn sm primary" id="tm-new"><svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Make a theme</button>
+          <button class="btn sm" id="tm-edit" hidden>Edit this theme</button>
+          <button class="btn sm" id="tm-import">Import a theme…</button>
+          <button class="link" id="open-themes">Open my themes folder</button>
+        </div>
+        <h3>Style</h3>
+        <div class="row" data-k="color colour"><div><strong>Accent color</strong><small>Overrides the theme's accent.</small></div>
           <div class="accents" id="st-accent"></div></div>
-        <div class="row"><div><strong>Navigation</strong></div>
+        <div class="row" data-k="sidebar menu tabs"><div><strong>Navigation</strong></div>
           <div class="seg" data-style="nav"><button data-v="top">Top bar</button><button data-v="side">Sidebar</button></div></div>
-        <div class="row"><div><strong>Cover art</strong></div>
-          <div class="seg" data-style="covers"><button data-v="portrait">Tall</button><button data-v="wide">Wide</button></div></div>
-        <div class="row"><div><strong>Corners</strong></div>
+        <div class="row" data-k="radius rounded"><div><strong>Corners</strong></div>
           <div class="seg" data-style="radius"><button data-v="sharp">Sharp</button><button data-v="soft">Soft</button><button data-v="round">Round</button></div></div>
-        <div class="row"><div><strong>Density</strong></div>
+        <div class="row" data-k="spacing"><div><strong>Density</strong></div>
           <div class="seg" data-style="density"><button data-v="compact">Compact</button><button data-v="cozy">Cozy</button><button data-v="roomy">Roomy</button></div></div>
-        <div class="row"><div><strong>Font</strong></div>
+        <div class="row" data-k="typeface text"><div><strong>Font</strong></div>
           <div class="seg" data-style="font"><button data-v="segoe">Segoe</button><button data-v="bahnschrift">Bahnschrift</button><button data-v="cascadia">Cascadia</button><button data-v="system">System</button></div></div>
-        <div class="row"><div><strong>Background</strong><small>"Game art" uses your last played game.</small></div>
+        <div class="row" data-k="zoom scale bigger smaller ui text size"><div><strong>Size</strong><small>Makes all of Cinder bigger or smaller. <kbd>Ctrl</kbd> <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd> work too.</small></div>
+          <div class="size-ctl"><input type="range" id="set-scale" min="80" max="150" step="5"><b id="set-scale-v">100%</b><button class="link" id="set-scale-0">Reset</button></div></div>
+        <h3>Background</h3>
+        <div class="row" data-k="wallpaper"><div><strong>Background</strong><small>"Game art" uses your last played game.</small></div>
           <div class="seg" data-style="bg"><button data-v="solid">Solid</button><button data-v="glow">Glow</button><button data-v="art">Game art</button></div></div>
-        <div class="row"><div><strong>Cover size</strong></div>
-          <input type="range" id="set-size" min="120" max="280" step="10"></div>
-        <div class="row"><div><strong>Effects</strong></div>
+        <div class="row col" data-k="animated motion live wallpaper aurora stars embers grain"><div><strong>Moving background</strong><small>Plays softly behind everything. It pauses while you're in a game, while Cinder is minimized, and when Animations are off.</small></div>
+          <div class="fx-picks" id="fx-picks"></div></div>
+        <div class="row" id="row-fx-strength" data-k="animated motion intensity"><div><strong>Strength</strong></div>
+          <input type="range" id="set-fx-strength" min="10" max="100" step="5"></div>
+        <div class="row" data-k="shadows blur animations"><div><strong>Effects</strong></div>
           <div class="checks">
             <label><input type="checkbox" data-style-bool="glow"> Shadows</label>
             <label><input type="checkbox" data-style-bool="blur"> Blur</label>
             <label><input type="checkbox" data-style-bool="motion"> Animations</label>
           </div></div>
-        <div class="row"><div><strong>Library extras</strong></div>
+      </div>
+
+      <!-- Library & cards -->
+      <div class="pane" data-pane="library" hidden>
+        <div class="pane-head"><h3>Library</h3><button class="link" data-reset="library">Reset this section</button></div>
+        <div class="row" data-k="portrait banner"><div><strong>Cover art</strong></div>
+          <div class="seg" data-style="covers"><button data-v="portrait">Tall</button><button data-v="wide">Wide</button></div></div>
+        <div class="row" data-k="zoom"><div><strong>Cover size</strong></div>
+          <input type="range" id="set-size" min="120" max="280" step="10"></div>
+        <div class="row" data-k="jump back in labels"><div><strong>Library extras</strong></div>
           <div class="checks">
             <label><input type="checkbox" data-style-bool="recent"> "Jump back in" row</label>
             <label><input type="checkbox" data-style-bool="labels"> Names under covers</label>
           </div></div>
         <h3>Game cards</h3>
-        <div class="row"><div><strong>Under each cover</strong></div>
+        <div class="row" data-k="subtitle"><div><strong>Under each cover</strong></div>
           <select data-style-select="cardSub">
             <option value="playtime">Play time</option><option value="last">Last played</option>
             <option value="both">Play time and last played</option><option value="ach">Achievements</option>
             <option value="size">Size on disk</option><option value="mine">Your rating and status</option><option value="none">Nothing</option>
           </select></div>
-        <div class="row"><div><strong>Play time</strong><small id="fmt-play-ex"></small></div>
+        <div class="row" data-k="hours format"><div><strong>Play time</strong><small id="fmt-play-ex"></small></div>
           <div class="seg" data-style="playFmt"><button data-v="hours">733 hrs</button><button data-v="hm">733h 20m</button><button data-v="days">30d 13h</button><button data-v="decimal">733.3 h</button></div></div>
-        <div class="row"><div><strong>Download speed</strong><small id="fmt-speed-ex"></small></div>
+        <div class="row" data-k="mbps megabits"><div><strong>Download speed</strong><small id="fmt-speed-ex"></small></div>
           <div class="seg" data-style="speedFmt"><button data-v="MB">MB/s</button><button data-v="Mbps">Mbps</button><button data-v="both">Both</button></div></div>
-        <div class="row"><div><strong>Dates</strong><small id="fmt-date-ex"></small></div>
+        <div class="row" data-k="date format"><div><strong>Dates</strong><small id="fmt-date-ex"></small></div>
           <div class="seg" data-style="dateFmt"><button data-v="relative">2 days ago</button><button data-v="short">Oct 26, 2026</button><button data-v="numeric">Numeric</button><button data-v="iso">2026-10-26</button></div></div>
-        <div class="row"><div><strong>Achievement progress on covers</strong><small>A trophy badge with your progress; gold at 100%.</small></div>
+        <div class="row" data-k="trophy badge"><div><strong>Achievement progress on covers</strong><small>A trophy badge with your progress; gold at 100%.</small></div>
           <div class="seg" data-style="achBadge"><button data-v="lists">In lists</button><button data-v="always">Always</button><button data-v="never">Never</button></div></div>
         <div class="row"><div><strong>Game names</strong></div>
           <div class="seg" data-style="nameLines"><button data-v="1">One line</button><button data-v="2">Up to two lines</button></div></div>
-        <div class="row"><div><strong>Clean up names</strong><small>Hide ™, ® and © in game names.</small></div>
+        <div class="row" data-k="trademark"><div><strong>Clean up names</strong><small>Hide ™, ® and © in game names.</small></div>
           <label class="switch"><input type="checkbox" data-style-bool="cleanNames"><span></span></label></div>
-        <div class="row save-theme">
-          <div><strong>Save as theme</strong><small>Turns your current look into a theme file you can share.</small></div>
-          <div class="btns"><input id="theme-name" class="text sm" placeholder="Theme name" maxlength="40">
-            <button class="btn sm primary" id="theme-save">Save</button>
-            <button class="btn sm" id="style-reset">Reset</button></div>
-        </div>
       </div>
 
-      <!-- General -->
+      <!-- Startup & window -->
       <div class="pane" data-pane="general" hidden>
-        <h3>General</h3>
-        <div class="row"><div><strong>Open Cinder to</strong></div>
-          <select id="set-start">
-            <option value="library">Library</option><option value="store">Store</option>
-            <option value="wishlist">Wishlist</option><option value="friends">Friends</option><option value="achievements">Achievements</option><option value="profile">Profile</option>
-          </select></div>
-        <div class="row"><div><strong>Start Cinder when Windows starts</strong><small id="startup-note">Opens quietly in the tray, ready when you are.</small></div>
+        <div class="pane-head"><h3>Startup</h3><button class="link" data-reset="general">Reset this section</button></div>
+        <div class="row" data-k="start page home tab list"><div><strong>Open Cinder to</strong><small>A tab, one of your lists, or wherever you were last time.</small></div>
+          <select id="set-start"></select></div>
+        <div class="row" data-k="boot login autostart"><div><strong>Start Cinder when Windows starts</strong><small id="startup-note">Ready by the clock when you sign in.</small></div>
           <label class="switch"><input type="checkbox" id="set-startup"><span></span></label></div>
-        <div class="row"><div><strong>Closing Cinder keeps it in the tray</strong><small>Like Steam: the window closes, Cinder stays by the clock. Right-click the tray icon to quit.</small></div>
+        <div class="row" data-k="boot tray hidden minimized"><div><strong>When Windows starts Cinder</strong></div>
+          <div class="seg" id="set-starttray"><button data-v="1">Stay in the tray</button><button data-v="0">Open the window</button></div></div>
+        <h3>Window</h3>
+        <div class="row" data-k="tray close"><div><strong>Closing Cinder keeps it in the tray</strong><small>Like Steam: the window closes, Cinder stays by the clock. Right-click the tray icon to quit.</small></div>
           <label class="switch"><input type="checkbox" id="set-tray"><span></span></label></div>
-        <h3>While you play</h3>
-        <div class="row"><div><strong>When a game starts</strong><small>Works for games launched from Cinder or Steam.</small></div>
+        <div class="row" data-k="frameless title bar"><div><strong>Borderless window</strong><small>Custom title bar with snapping. Takes effect next time Cinder opens.</small></div>
+          <label class="switch"><input type="checkbox" id="set-frameless"><span></span></label></div>
+      </div>
+
+      <!-- While you play -->
+      <div class="pane" data-pane="play" hidden>
+        <div class="pane-head"><h3>While you play</h3><button class="link" data-reset="play">Reset this section</button></div>
+        <div class="row" data-k="minimize launch"><div><strong>When a game starts</strong><small>Works for games launched from Cinder or Steam.</small></div>
           <select id="set-playing">
             <option value="minimize">Minimize Cinder</option>
             <option value="tray">Hide Cinder to the tray</option>
             <option value="nothing">Leave Cinder open</option>
           </select></div>
-        <div class="row"><div><strong>Bring Cinder back when the game closes</strong></div>
+        <div class="row" data-k="restore"><div><strong>Bring Cinder back when the game closes</strong></div>
           <label class="switch"><input type="checkbox" id="set-restore"><span></span></label></div>
-        <h3>Window</h3>
-        <div class="row"><div><strong>Borderless window</strong><small>Custom title bar with snapping. Takes effect next time Cinder opens.</small></div>
-          <label class="switch"><input type="checkbox" id="set-frameless"><span></span></label></div>
-        <h3>Shortcuts</h3>
-        <dl class="keys">
-          <div><dt><kbd>/</kbd></dt><dd>Search</dd></div>
-          <div><dt><kbd>Ctrl</kbd> <kbd>1</kbd>–<kbd>6</kbd></dt><dd>Switch tabs</dd></div>
-          <div><dt><kbd>Alt</kbd> <kbd>←</kbd></dt><dd>Back</dd></div>
-          <div><dt><kbd>F5</kbd></dt><dd>Refresh</dd></div>
-          <div><dt><kbd>Ctrl</kbd> <kbd>B</kbd></dt><dd>Collapse / expand the sidebar</dd></div>
-          <div><dt><kbd>Ctrl</kbd> <kbd>,</kbd></dt><dd>Settings</dd></div>
-          <div><dt>Drag title bar to top</dt><dd>Maximize (left/right edge snaps half)</dd></div>
-        </dl>
+        <div class="row" data-k="summary"><div><strong>Session recap</strong><small>After you close a game, show how long you played, what you unlocked and your new total.</small></div>
+          <label class="switch"><input type="checkbox" id="set-recap"><span></span></label></div>
+        <h3>Save backups</h3>
+        <div class="row" data-k="cloud saves"><div><strong>Back up saves before updates</strong><small>Before a game updates, copy its Steam Cloud saves and any save folders you've added (game page → Setup). Keeps the last three.</small></div>
+          <label class="switch"><input type="checkbox" id="set-backup"><span></span></label></div>
+        <div class="row" data-k="mods"><div><strong>Include Workshop mods in backups</strong><small>Up to 2 GB of mods per game.</small></div>
+          <label class="switch"><input type="checkbox" id="set-backup-ws"><span></span></label></div>
+      </div>
+
+      <!-- Couch & controller -->
+      <div class="pane" data-pane="couch" hidden>
+        <div class="pane-head"><h3>Controller</h3><button class="link" data-reset="couch">Reset this section</button></div>
+        <div class="row" data-k="gamepad xbox"><div><strong>Controller everywhere</strong><small>Use a controller in the whole app: D-pad or left stick moves, A selects, B goes back, LB/RB switch tabs, right stick scrolls, Start opens couch mode.</small></div>
+          <label class="switch"><input type="checkbox" id="set-padnav"><span></span></label></div>
+        <div class="row" data-k="gamepad big picture auto"><div><strong>Pick up a controller, get couch mode</strong><small>The first press on a controller opens couch mode (while Cinder is the window in front).</small></div>
+          <label class="switch"><input type="checkbox" id="set-couchpad"><span></span></label></div>
+        <h3>Couch mode</h3>
+        <div class="row" data-k="audio"><div><strong>Couch mode sounds</strong><small>Soft sounds as you move around couch mode, matched to each theme. M mutes them while you're in it.</small></div>
+          <label class="switch"><input type="checkbox" id="set-csounds"><span></span></label></div>
+        <div class="row" data-k="video"><div><strong>Couch mode trailers</strong><small>Rest on a game for a moment and its trailer plays quietly behind it (muted).</small></div>
+          <label class="switch"><input type="checkbox" id="set-trailers"><span></span></label></div>
       </div>
 
       <!-- Steam -->
       <div class="pane" data-pane="steam" hidden>
         <h3>Steam</h3>
-        <div class="row"><div><strong>Block Steam client updates</strong><small>Keeps steam.cfg in your Steam folder so the client stays on its current build.</small></div>
+        <div class="row" data-k="freeze"><div><strong>Block Steam client updates</strong><small>Keeps steam.cfg in your Steam folder so the client stays on its current build.</small></div>
           <label class="switch"><input type="checkbox" id="set-freeze"><span></span></label></div>
-        <div class="row"><div><strong>Only run Steam when needed</strong><small>Steam stays closed while you browse in Cinder (saves about 800 MB). Play, Update, status changes and Steam's own windows start it in the background. Once no game is running, nothing is downloading and no Steam window is open, Cinder closes it after the time below. While Steam is closed, friends see you as offline and messages wait until it runs again.</small></div>
+        <div class="row" data-k="memory close"><div><strong>Only run Steam when needed</strong><small>Steam stays closed while you browse in Cinder (saves about 800 MB). Play, Update, status changes and Steam's own windows start it in the background. Once no game is running, nothing is downloading and no Steam window is open, Cinder closes it after the time below. While Steam is closed, friends see you as offline and messages wait until it runs again.</small></div>
           <label class="switch"><input type="checkbox" id="set-ondemand"><span></span></label></div>
         <div class="row" id="row-idle"><div><strong>Close Steam after</strong><small>How long Steam waits with nothing to do before closing. Cloud saves finish syncing first.</small></div>
           <select id="set-idle"><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="10">10 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option></select></div>
         <div class="row" id="row-autostart"><div><strong>Start Steam in the background</strong><small>Launches Steam silently with update-blocking flags when Cinder opens.</small></div>
           <label class="switch"><input type="checkbox" id="set-autostart"><span></span></label></div>
-        <div class="row"><div><strong>Keep Steam's window hidden when launching games</strong><small>Hides Steam's library window and its "Starting game" popup when you launch a game. If a Steam popup is still open after 10 seconds it probably needs you (cloud save conflict, launch options, shader processing), so Cinder shows it again.</small></div>
+        <div class="row" data-k="hide popup"><div><strong>Keep Steam's window hidden when launching games</strong><small>Hides Steam's library window and its "Starting game" popup when you launch a game. If a Steam popup is still open after 10 seconds it probably needs you (cloud save conflict, launch options, shader processing), so Cinder shows it again.</small></div>
           <label class="switch"><input type="checkbox" id="set-quiet"><span></span></label></div>
-        <div class="row"><div><strong>Update games from Cinder</strong><small>Update buttons and download pause/resume go through Steam's own interface, so no Steam window opens. The first time you use it, Steam restarts once in the background. This switches on Steam's local debugging connection, which only programs on this PC can reach.</small></div>
+        <div class="row" data-k="bridge debugging"><div><strong>Update games from Cinder</strong><small>Update buttons and download pause/resume go through Steam's own interface, so no Steam window opens. The first time you use it, Steam restarts once in the background. This switches on Steam's local debugging connection, which only programs on this PC can reach.</small></div>
           <label class="switch"><input type="checkbox" id="set-bridge"><span></span></label></div>
         <div class="row"><div><strong>Steam status</strong><small id="steam-info"></small></div>
           <div class="btns">
@@ -385,39 +419,28 @@
           </div></div>
       </div>
 
-      <!-- Account -->
+      <!-- Account & alerts -->
       <div class="pane" data-pane="account" hidden>
         <h3>Account</h3>
-        <div class="row"><div><strong>Store region</strong><small>Prices and availability in the Store and Wishlist tabs.</small></div>
+        <div class="row" data-k="country currency prices"><div><strong>Store region</strong><small>Prices and availability in the Store and Wishlist tabs.</small></div>
           <select id="set-region"></select></div>
-        <div class="row col"><div><strong>Steam Web API key <span class="pill" id="key-state"></span></strong>
+        <div class="row col" data-k="key api"><div><strong>Steam Web API key <span class="pill" id="key-state"></span></strong>
           <small>Optional. Adds live friend status, your Steam level and owned-but-not-installed games.
           Get one at steamcommunity.com/dev/apikey (any domain name works). It stays on this PC.</small></div>
           <div class="btns"><input id="set-key" class="text" type="password" placeholder="Paste key" autocomplete="off" spellcheck="false">
             <button class="btn sm primary" id="key-save">Save</button>
             <button class="btn sm" id="key-clear">Remove</button>
             <button class="btn sm" id="key-get">Get a key</button></div></div>
-        <div class="row"><div><strong>Wishlist sale alerts</strong><small>Checks your wishlist every few hours and shows a Windows notification when something goes on sale, hits its lowest price, or drops to a price you set.</small></div>
+        <h3>Alerts</h3>
+        <div class="row" data-k="sale price notification wishlist"><div><strong>Wishlist sale alerts</strong><small>Checks your wishlist every few hours and shows a Windows notification when something goes on sale, hits its lowest price, or drops to a price you set.</small></div>
           <label class="switch"><input type="checkbox" id="set-sales"><span></span></label></div>
-        <div class="row"><div><strong>Back up saves before updates</strong><small>Before a game updates, copy its Steam Cloud saves and any save folders you've added (game page → Setup). Keeps the last three.</small></div>
-          <label class="switch"><input type="checkbox" id="set-backup"><span></span></label></div>
-        <div class="row"><div><strong>Include Workshop mods in backups</strong><small>Up to 2 GB of mods per game.</small></div>
-          <label class="switch"><input type="checkbox" id="set-backup-ws"><span></span></label></div>
-        <div class="row"><div><strong>Couch mode trailers</strong><small>Rest on a game for a moment and its trailer plays quietly behind it (muted).</small></div>
-          <label class="switch"><input type="checkbox" id="set-trailers"><span></span></label></div>
-        <div class="row"><div><strong>Controller everywhere</strong><small>Use a controller in the whole app: D-pad or left stick moves, A selects, B goes back, LB/RB switch tabs, right stick scrolls, Start opens couch mode.</small></div>
-          <label class="switch"><input type="checkbox" id="set-padnav"><span></span></label></div>
-        <div class="row"><div><strong>Couch mode sounds</strong><small>Soft sounds as you move around couch mode, matched to each theme. M mutes them while you're in it.</small></div>
-          <label class="switch"><input type="checkbox" id="set-csounds"><span></span></label></div>
-        <div class="row"><div><strong>Session recap</strong><small>After you close a game, show how long you played, what you unlocked and your new total.</small></div>
-          <label class="switch"><input type="checkbox" id="set-recap"><span></span></label></div>
         <p class="note">Cinder never asks for your Steam password. Buying, chat and wishlist changes open in the real Steam client.</p>
       </div>
 
-      <!-- Updates -->
+      <!-- Remote & backup -->
       <div class="pane" data-pane="remote" hidden>
         <h3>Phone remote</h3>
-        <div class="row"><div><strong>Use your phone as a remote</strong><small>Open a page on your phone (same Wi-Fi) to start games, install and update them, and watch downloads. Windows asks once whether to allow Cinder on your network: allow it for private networks.</small></div>
+        <div class="row" data-k="phone mobile"><div><strong>Use your phone as a remote</strong><small>Open a page on your phone (same Wi-Fi) to start games, install and update them, and watch downloads. Windows asks once whether to allow Cinder on your network: allow it for private networks.</small></div>
           <label class="switch"><input type="checkbox" id="rm-on"><span></span></label></div>
         <div class="rm-box" id="rm-box" hidden>
           <div class="rm-qr" id="rm-qr"></div>
@@ -431,16 +454,18 @@
         <p class="note warn" id="rm-err" hidden></p>
         <h3>Back up Cinder</h3>
         <p class="note">Your settings, notes, ratings, lists, play history, price alerts, before &amp; after hooks, custom art and themes in one file. Restore it after a reinstall or on another PC. (Game saves are backed up separately, on each game's Setup tab.)</p>
-        <div class="row"><div><strong>Save a backup now</strong><small>Pick where to save it.</small></div>
+        <div class="row" data-k="export"><div><strong>Save a backup now</strong><small>Pick where to save it.</small></div>
           <div class="btns"><button class="btn sm" id="cb-export">Save backup…</button></div></div>
-        <div class="row"><div><strong>Restore from a backup</strong><small>Replaces Cinder's data with the backup's, then restarts Cinder. What's there now is kept as a backup too.</small></div>
+        <div class="row" data-k="import"><div><strong>Restore from a backup</strong><small>Replaces Cinder's data with the backup's, then restarts Cinder. What's there now is kept as a backup too.</small></div>
           <div class="btns"><button class="btn sm" id="cb-restore">Restore…</button></div></div>
-        <div class="row"><div><strong>Weekly copy to a folder</strong><small id="cb-sync-state">Pick a folder in OneDrive, Dropbox or Google Drive and your Cinder setup follows you to other PCs. Keeps the last four.</small></div>
+        <div class="row" data-k="sync onedrive dropbox google drive"><div><strong>Weekly copy to a folder</strong><small id="cb-sync-state">Pick a folder in OneDrive, Dropbox or Google Drive and your Cinder setup follows you to other PCs. Keeps the last four.</small></div>
           <div class="btns"><button class="btn sm" id="cb-folder">Choose folder…</button><button class="btn sm" id="cb-sync" hidden>Copy now</button><button class="btn sm" id="cb-unsync" hidden>Turn off</button></div></div>
       </div>
+
+      <!-- Updates -->
       <div class="pane" data-pane="updates" hidden>
         <h3>Updates</h3>
-        <div class="row">
+        <div class="row" data-k="version">
           <div><strong>Cinder <span id="u-cur"></span></strong><small id="u-cinder">Not checked yet</small>
             <div class="bar" id="u-bar" hidden><i></i></div></div>
           <div class="btns"><button class="btn sm" id="u-check">Check</button>
@@ -457,9 +482,42 @@
         </div>
         <button class="link" id="steam-upd-toggle">Show Steam client update controls</button>
       </div>
+
+      <!-- Shortcuts -->
+      <div class="pane" data-pane="keys" hidden>
+        <h3>Keyboard shortcuts</h3>
+        <dl class="keys">
+          <div><dt><kbd>Ctrl</kbd> <kbd>K</kbd></dt><dd>Quick search: games, places, settings and actions</dd></div>
+          <div><dt><kbd>/</kbd></dt><dd>Search the current tab</dd></div>
+          <div><dt><kbd>Ctrl</kbd> <kbd>1</kbd>–<kbd>9</kbd></dt><dd>Switch tabs</dd></div>
+          <div><dt><kbd>Alt</kbd> <kbd>←</kbd></dt><dd>Back</dd></div>
+          <div><dt><kbd>F5</kbd></dt><dd>Refresh</dd></div>
+          <div><dt><kbd>F11</kbd></dt><dd>Couch mode</dd></div>
+          <div><dt><kbd>Ctrl</kbd> <kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></dt><dd>Bigger, smaller, normal size</dd></div>
+          <div><dt><kbd>Ctrl</kbd> <kbd>B</kbd></dt><dd>Collapse / expand the sidebar</dd></div>
+          <div><dt><kbd>Ctrl</kbd> <kbd>,</kbd></dt><dd>Settings</dd></div>
+          <div><dt>Drag title bar to top</dt><dd>Maximize (left/right edge snaps half)</dd></div>
+        </dl>
+      </div>
     </div>
   </div>
 </div>
+
+<!-- Theme maker: a drawer on the right, so the app behind it is the live preview -->
+<aside class="tmaker" id="tmaker" hidden></aside>
+
+<!-- Quick search (Ctrl+K) -->
+<div class="qk" id="qk" hidden>
+  <div class="qk-box" role="dialog" aria-label="Quick search">
+    <label class="qk-in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="qk-input" placeholder="Search games, places, settings and actions" autocomplete="off" spellcheck="false"><kbd>Esc</kbd></label>
+    <div class="qk-list" id="qk-list" role="listbox"></div>
+    <div class="qk-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Ctrl</kbd><kbd>Enter</kbd> play</span></div>
+  </div>
+</div>
+
+<!-- Moving background -->
+<div class="bgfx" id="bgfx" aria-hidden="true"></div>
 
 <div class="rz rz-n" data-edge="n"></div><div class="rz rz-s" data-edge="s"></div>
 <div class="rz rz-e" data-edge="e"></div><div class="rz rz-w" data-edge="w"></div>
@@ -525,6 +583,10 @@
 <script src="/ui/js/remotecfg.js"></script>
 <script src="/ui/js/padnav.js"></script>
 <script src="/ui/js/showcase.js"></script>
+<script src="/ui/js/bgfx.js"></script>
+<script src="/ui/js/thememaker.js"></script>
+<script src="/ui/js/home.js"></script>
+<script src="/ui/js/palette.js"></script>
 <script src="/ui/js/main.js"></script>
 </body>
 </html>

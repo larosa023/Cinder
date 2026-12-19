@@ -41,6 +41,8 @@ function bindGlobal() {
   });
 
   window.addEventListener("hashchange", C.onRoute);
+  window.addEventListener("hashchange", () => { try { localStorage.setItem("cinder.lastRoute", location.hash); } catch { /* private */ } });
+  couchOnPad();
   // Nothing polls while Cinder is hidden or minimized; it catches up when you come back.
   let lastWake = Date.now();
   const wake = () => {
@@ -53,6 +55,37 @@ function bindGlobal() {
   window.addEventListener("focus", wake);
   document.addEventListener("visibilitychange", wake);
   setInterval(() => { if (!document.hidden) C.refreshStatus(); }, 15000);
+}
+
+// Settings → Startup → Open Cinder to: a tab, one of your lists, or wherever you left off.
+function startPlace() {
+  // 0.24 added Home: open to it once, unless you'd picked something other than the Library.
+  try {
+    if (!localStorage.getItem("cinder.homeIntro")) {
+      localStorage.setItem("cinder.homeIntro", "1");
+      if ((S.config.start_tab || "library") === "library") C.saveConfig({ start_tab: "home" });
+    }
+  } catch { /* private */ }
+  if (location.hash && location.hash !== "#" && location.hash !== "#/") return;
+  const st = S.config.start_tab || "library";
+  if (st === "last") {
+    let h = "";
+    try { h = localStorage.getItem("cinder.lastRoute") || ""; } catch { /* private */ }
+    if (/^#\/[a-z]+/.test(h)) history.replaceState(null, "", h);
+  } else if (st.startsWith("list:")) {
+    history.replaceState(null, "", "#/library");
+    C.lists.select(st.slice(5));
+  }
+}
+
+// Settings → Couch & controller: the first press on a controller opens couch mode.
+function couchOnPad() {
+  window.addEventListener("gamepadconnected", async () => {
+    if (!S.config.couch_on_controller || (C.couch && C.couch.isOpen()) || document.hidden || (S.steam && S.steam.playing)) return;
+    const api = window.pywebview && window.pywebview.api;
+    const front = api && api.foreground ? await api.foreground().catch(() => true) : document.hasFocus();
+    if (front) C.couch.open();
+  });
 }
 
 async function init() {
@@ -70,11 +103,14 @@ async function init() {
   C.remoteCfg.init();
   C.padnav.init();
   C.showcase.init();
+  C.bgfx.init();
+  C.themeMaker.init();
+  C.palette.init();
   const libraryLoad = C.library.load(true);  // start reading the library right away
   C.library.paintCached();  // and show last session's library while it loads
   try {
     const st = await C.api("/api/state");
-    Object.assign(S, { config: st.config, themes: st.themes, user: st.user, steam: st.steam, platform: st.platform, install: st.install });
+    Object.assign(S, { config: st.config, defaults: st.defaults || {}, themes: st.themes, user: st.user, steam: st.steam, platform: st.platform, install: st.install });
     $("#version").textContent = `v${st.version}`;
     C.settings.fill();
     C.style.load(st.config.style);
@@ -94,6 +130,7 @@ async function init() {
   }
 
   C.lists.loadSteam().then(() => { C.lists.renderChip(); });
+  startPlace();
   C.onRoute();
   await libraryLoad;
   C.mine.load();
